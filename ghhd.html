@@ -1,0 +1,854 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>TON Arena — Ультра-Бильярд</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            background: #050510;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            padding: 16px;
+        }
+        .game-container {
+            max-width: 550px;
+            width: 100%;
+            background: rgba(10, 14, 26, 0.9);
+            border-radius: 48px;
+            padding: 24px 20px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 60px rgba(0, 180, 255, 0.25);
+            border: 1px solid rgba(100, 200, 255, 0.2);
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .balance-block {
+            background: rgba(20, 30, 50, 0.8);
+            border-radius: 60px;
+            padding: 12px 24px;
+            border: 1px solid rgba(100, 200, 255, 0.3);
+            box-shadow: 0 0 20px rgba(0, 200, 255, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .balance-label { font-size: 13px; color: #8bb8e0; }
+        .balance-value {
+            font-size: 30px;
+            font-weight: 800;
+            color: #f7d44a;
+            text-shadow: 0 0 15px rgba(247, 212, 74, 0.7);
+        }
+        .pot-display {
+            background: #1e293b;
+            padding: 12px 24px;
+            border-radius: 30px;
+            text-align: center;
+            border: 1px solid #f39c12;
+            box-shadow: 0 0 15px rgba(243, 156, 18, 0.3);
+        }
+        .pot-label { font-size: 11px; color: #f39c12; }
+        .pot-value { font-size: 26px; font-weight: bold; color: #ffbc6e; }
+        .players-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+            justify-content: center;
+            padding: 8px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 24px;
+        }
+        .player-badge {
+            background: rgba(255,255,255,0.08);
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 13px;
+            color: #ddd;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+        }
+        .player-badge.you {
+            background: linear-gradient(135deg, #2e7d50, #1e5a38);
+            color: #ffeaac;
+            border: 1px solid #4caf50;
+        }
+        .arena-wrapper {
+            position: relative;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: center;
+        }
+        canvas {
+            width: 100%;
+            max-width: 500px;
+            height: auto;
+            border-radius: 50%;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.6), 0 0 100px rgba(0, 200, 255, 0.4);
+            cursor: crosshair;
+        }
+        .control-bar {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            background: rgba(0,0,0,0.4);
+            border-radius: 40px;
+            padding: 12px;
+        }
+        .power-slider {
+            -webkit-appearance: none;
+            width: 120px;
+            height: 8px;
+            background: #1e3a5f;
+            border-radius: 4px;
+            outline: none;
+        }
+        .power-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            background: #f7d44a;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px #f7d44a;
+        }
+        .bet-zone {
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 40px;
+            padding: 18px;
+        }
+        .bet-grid {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .bet-btn {
+            background: linear-gradient(180deg, #355a4a, #1f3a2e);
+            border: none;
+            padding: 10px 18px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 16px;
+            color: #ffeaac;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #0e1e16;
+            transition: 0.1s;
+            border: 1px solid #4a7;
+        }
+        .bet-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0e1e16; }
+        .bet-btn.special {
+            background: linear-gradient(180deg, #f39c12, #d68910);
+            color: #1f2f1a;
+            border-color: #f1c40f;
+        }
+        .bet-input {
+            background: #14212b;
+            border: 1px solid #f1c40f;
+            border-radius: 40px;
+            padding: 10px 14px;
+            width: 80px;
+            color: #ffd;
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .spin-btn {
+            background: linear-gradient(180deg, #f7b32b, #e09e00);
+            border: none;
+            padding: 16px 24px;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 20px;
+            color: #1a2a1a;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 12px;
+            box-shadow: 0 8px 0 #8b5a2b, 0 12px 30px rgba(243, 156, 18, 0.5);
+            transition: 0.08s;
+        }
+        .spin-btn:active { transform: translateY(4px); box-shadow: 0 4px 0 #8b5a2b; }
+        .spin-btn:disabled { opacity: 0.7; transform: none; }
+        .message-box {
+            margin-top: 16px;
+            background: rgba(10, 20, 30, 0.8);
+            border-radius: 30px;
+            padding: 14px;
+            text-align: center;
+            font-size: 15px;
+            color: #dfe6e9;
+            border: 1px solid #2c3e50;
+        }
+        .timer-bar {
+            margin-top: 8px;
+            height: 6px;
+            background: #1a1a2e;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .timer-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #f7d44a, #f39c12);
+            transition: width 0.1s linear;
+        }
+        .xp-bar {
+            margin-top: 12px;
+            background: #141e2b;
+            border-radius: 20px;
+            height: 10px;
+            overflow: hidden;
+        }
+        .xp-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #a259ff, #6c5ce7);
+            border-radius: 20px;
+            box-shadow: 0 0 10px #a259ff;
+            transition: width 0.3s;
+        }
+        .combo-badge {
+            background: #f39c12;
+            color: #000;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-weight: bold;
+            font-size: 14px;
+            margin-left: 8px;
+            display: inline-block;
+        }
+        .direction-text {
+            color: #8bb8e0;
+            font-size: 13px;
+            font-weight: bold;
+            min-width: 100px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="header">
+        <div class="balance-block">
+            <span class="balance-label">💰 БАЛАНС</span>
+            <span class="balance-value" id="balanceDisplay">10000</span>
+            <span class="balance-label">TON</span>
+        </div>
+        <div class="pot-display">
+            <div class="pot-label">🏆 ОБЩИЙ БАНК</div>
+            <div class="pot-value" id="potDisplay">0</div>
+        </div>
+    </div>
+    <div class="players-row" id="playersList"></div>
+    <div class="arena-wrapper">
+        <canvas id="gameCanvas" width="500" height="500"></canvas>
+    </div>
+    <div class="control-bar">
+        <span class="direction-text" id="directionText">🎯 Тяни шар</span>
+        <input type="range" id="powerSlider" class="power-slider" min="40" max="100" value="80">
+        <span style="color:#f7d44a; font-weight:bold;">Сила</span>
+    </div>
+    <div class="bet-zone">
+        <div class="bet-grid">
+            <button class="bet-btn" data-bet="10">+10</button>
+            <button class="bet-btn" data-bet="25">+25</button>
+            <button class="bet-btn" data-bet="100">+100</button>
+            <input type="number" id="customBet" class="bet-input" value="50" step="1" min="1">
+            <button class="bet-btn special" id="addBetBtn">Добавить</button>
+        </div>
+        <button id="spinBtn" class="spin-btn">⚡ ЗАПУСТИТЬ ШАР (5с)</button>
+        <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:100%"></div></div>
+    </div>
+    <div class="xp-bar">
+        <div class="xp-fill" id="xpFill" style="width:0%"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; color:#ccc; font-size:12px; margin-top:4px;">
+        <span>⭐ Уровень <b id="levelDisplay">1</b></span>
+        <span id="xpText">0/100 XP</span>
+    </div>
+    <div class="message-box" id="messageArea">🎱 Тяни шар для направления и запускай! Комбо увеличивает награду!</div>
+</div>
+
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+
+    let animationId = null;
+    let isSpinning = false;
+    let spinStartTime = 0;
+    const SPIN_DURATION = 5000;
+
+
+    const player = {
+        name: "ТЫ", avatar: "🔥", balance: 10000, currentBet: 0,
+        color: "#2ecc71", xp: 0, level: 1, winStreak: 0
+    };
+
+
+    const BOTS = [
+        { name: "Rezistar12", avatar: "🐐", balance: 850, currentBet: 0, color: "#e74c3c" },
+        { name: "DarkMage", avatar: "🧙", balance: 720, currentBet: 0, color: "#34495e" },
+        { name: "CryptoBear", avatar: "🐻", balance: 900, currentBet: 0, color: "#8e44ad" },
+        { name: "LuckyStar", avatar: "⭐", balance: 640, currentBet: 0, color: "#f1c40f" },
+        { name: "TonWhale", avatar: "🐋", balance: 1100, currentBet: 0, color: "#2980b9" },
+        { name: "NeonFox", avatar: "🦊", balance: 780, currentBet: 0, color: "#e84393" },
+        { name: "SquidKing", avatar: "🐙", balance: 700, currentBet: 0, color: "#e67e22" }
+    ];
+
+
+    let participants = [];
+    let totalPot = 0;
+
+
+    let ballX = 250, ballY = 250;
+    let ballVx = 0, ballVy = 0;
+    const BALL_RADIUS = 16;
+    const FRICTION = 0.997;
+    const BOUNDARY_RADIUS = 220;
+    const CENTER_X = 250, CENTER_Y = 250;
+    const RESTITUTION = 0.92;
+
+
+    let sectors = [];
+    let bonusZones = [];
+    let particles = [];
+    let userAngle = null;
+    let userPower = 80;
+
+
+    function botsPlaceBets() {
+        for (let bot of BOTS) {
+            if (bot.balance <= 0) { bot.currentBet = 0; continue; }
+            if (Math.random() < 0.85) {
+                let bet = Math.floor(Math.random() * 50) + 10;
+                if (bet > bot.balance) bet = bot.balance;
+                bot.currentBet = bet;
+                bot.balance -= bet;
+                totalPot += bet;
+            } else { bot.currentBet = 0; }
+        }
+    }
+
+
+    function collectParticipants() {
+        participants = [];
+        if (player.currentBet > 0) {
+            participants.push({
+                type: 'player', obj: player, bet: player.currentBet,
+                name: player.name, avatar: player.avatar, color: player.color
+            });
+        }
+        for (let bot of BOTS) {
+            if (bot.currentBet > 0) {
+                participants.push({
+                    type: 'bot', obj: bot, bet: bot.currentBet,
+                    name: bot.name, avatar: bot.avatar, color: bot.color
+                });
+            }
+        }
+        participants.sort((a, b) => b.bet - a.bet);
+    }
+
+
+    function buildSectors() {
+        sectors = [];
+        if (participants.length === 0) return;
+        const totalBet = participants.reduce((s, p) => s + p.bet, 0);
+        let currentAngle = -Math.PI / 2;
+
+
+        // Случайный бонусный сектор (15% шанс)
+        if (Math.random() < 0.15) {
+            const types = ['2x', '3x', 'jackpot', 'allbank'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            sectors.push({
+                startAngle: currentAngle,
+                endAngle: currentAngle + 0.12 * Math.PI * 2,
+                color: '#f39c12',
+                participant: { type: 'special', name: type, bet: 0, avatar: '⭐', color: '#f39c12', obj: null },
+                midAngle: currentAngle + 0.06 * Math.PI * 2,
+                special: type,
+                bet: 0
+            });
+            currentAngle += 0.12 * Math.PI * 2;
+        }
+
+
+        for (let p of participants) {
+            const angleSize = (p.bet / totalBet) * (2 - sectors.length * 0.12) * Math.PI;
+            const endAngle = currentAngle + angleSize;
+            sectors.push({
+                startAngle: currentAngle,
+                endAngle: endAngle,
+                color: p.color || '#3d3d2b',
+                participant: p,
+                midAngle: currentAngle + angleSize / 2,
+                special: null,
+                bet: p.bet
+            });
+            currentAngle = endAngle;
+        }
+    }
+
+
+    function addParticles(x, y, count = 10) {
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x, y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6,
+                life: 0.9, size: 1.5 + Math.random() * 3, color: `hsl(${40 + Math.random()*20}, 100%, 60%)`
+            });
+        }
+    }
+
+
+    function generateBonusZones() {
+        bonusZones = [];
+        if (Math.random() < 0.35) {
+            bonusZones.push({
+                x: CENTER_X + (Math.random() - 0.5) * 350,
+                y: CENTER_Y + (Math.random() - 0.5) * 350,
+                radius: 18,
+                type: Math.random() < 0.5 ? '🌀' : '⚡'
+            });
+        }
+    }
+
+
+    function applyBonusZones() {
+        for (let zone of bonusZones) {
+            const dx = ballX - zone.x, dy = ballY - zone.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < zone.radius + BALL_RADIUS) {
+                if (zone.type === '🌀') {
+                    const angle = Math.atan2(dy, dx) + Math.PI / 2;
+                    ballVx += Math.cos(angle) * 4;
+                    ballVy += Math.sin(angle) * 4;
+                } else if (zone.type === '⚡') {
+                    ballVx *= 1.6;
+                    ballVy *= 1.6;
+                }
+                addParticles(ballX, ballY, 15);
+                bonusZones = bonusZones.filter(z => z !== zone);
+            }
+        }
+    }
+
+
+    function drawArena() {
+        ctx.clearRect(0, 0, 500, 500);
+        // Фон
+        ctx.fillStyle = '#0a1a1a';
+        ctx.fillRect(0, 0, 500, 500);
+        // Звёзды
+        for (let i = 0; i < 50; i++) {
+            const sx = (i * 37 + 13) % 500, sy = (i * 53 + 27) % 500;
+            ctx.fillStyle = `rgba(255,255,200,${0.4 + Math.sin(Date.now()*0.003 + i)*0.2})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 0.8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        // Сектора
+        for (let sec of sectors) {
+            ctx.beginPath();
+            ctx.moveTo(CENTER_X, CENTER_Y);
+            ctx.arc(CENTER_X, CENTER_Y, BOUNDARY_RADIUS, sec.startAngle, sec.endAngle);
+            ctx.closePath();
+            ctx.fillStyle = sec.color;
+            ctx.fill();
+            ctx.strokeStyle = '#ffd966';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            // Текст
+            const tx = CENTER_X + Math.cos(sec.midAngle) * BOUNDARY_RADIUS * 0.7;
+            const ty = CENTER_Y + Math.sin(sec.midAngle) * BOUNDARY_RADIUS * 0.7;
+            ctx.font = 'bold 11px "Segoe UI"';
+            ctx.fillStyle = '#fff';
+            ctx.shadowColor = '#000';
+            ctx.shadowBlur = 4;
+            ctx.fillText(`${sec.participant.avatar} ${sec.bet || sec.special || ''}`, tx - 16, ty);
+            ctx.shadowBlur = 0;
+        }
+        if (sectors.length === 0) {
+            ctx.beginPath();
+            ctx.arc(CENTER_X, CENTER_Y, BOUNDARY_RADIUS, 0, Math.PI * 2);
+            ctx.fillStyle = '#1a3a1a';
+            ctx.fill();
+            ctx.strokeStyle = '#c9aa4b';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+        // Бонусные зоны
+        for (let zone of bonusZones) {
+            const alpha = 0.5 + Math.sin(Date.now() * 0.02) * 0.3;
+            ctx.beginPath();
+            ctx.arc(zone.x, zone.y, zone.radius, 0, 2 * Math.PI);
+            ctx.fillStyle = `rgba(100, 200, 255, ${alpha})`;
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText(zone.type, zone.x - 12, zone.y + 5);
+        }
+        // Шар
+        ctx.shadowBlur = 25;
+        ctx.shadowColor = '#ffaa00';
+        ctx.beginPath();
+        ctx.arc(ballX, ballY, BALL_RADIUS, 0, Math.PI * 2);
+        const grd = ctx.createRadialGradient(ballX - 4, ballY - 4, 3, ballX, ballY, BALL_RADIUS);
+        grd.addColorStop(0, '#ffffe0');
+        grd.addColorStop(0.7, '#f7b32b');
+        ctx.fillStyle = grd;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ballX - 3, ballY - 3, 5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,240,0.9)';
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        // Частицы
+        for (let p of particles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= 0.015;
+            ctx.fillStyle = `rgba(255, 200, 50, ${p.life})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        particles = particles.filter(p => p.life > 0);
+        // Центр
+        ctx.beginPath();
+        ctx.arc(CENTER_X, CENTER_Y, 35, 0, 2 * Math.PI);
+        ctx.fillStyle = '#c9aa4b';
+        ctx.fill();
+        ctx.fillStyle = '#000';
+        ctx.font = '24px sans-serif';
+        ctx.fillText('🎱', CENTER_X - 14, CENTER_Y + 10);
+        // Граница
+        ctx.beginPath();
+        ctx.arc(CENTER_X, CENTER_Y, BOUNDARY_RADIUS, 0, 2 * Math.PI);
+        ctx.strokeStyle = '#ffd966';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        // Линия направления
+        if (!isSpinning && userAngle !== null) {
+            ctx.beginPath();
+            ctx.moveTo(CENTER_X, CENTER_Y);
+            ctx.lineTo(CENTER_X + Math.cos(userAngle) * 40, CENTER_Y + Math.sin(userAngle) * 40);
+            ctx.strokeStyle = '#ff0';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+    }
+
+
+    function updatePhysics() {
+        if (!isSpinning) return;
+        ballVx *= FRICTION;
+        ballVy *= FRICTION;
+        ballX += ballVx;
+        ballY += ballVy;
+        const dx = ballX - CENTER_X, dy = ballY - CENTER_Y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist + BALL_RADIUS > BOUNDARY_RADIUS) {
+            const nx = dx / dist, ny = dy / dist;
+            ballX = CENTER_X + nx * (BOUNDARY_RADIUS - BALL_RADIUS);
+            ballY = CENTER_Y + ny * (BOUNDARY_RADIUS - BALL_RADIUS);
+            const vn = ballVx * nx + ballVy * ny;
+            if (vn > 0) {
+                ballVx -= (1 + RESTITUTION) * vn * nx;
+                ballVy -= (1 + RESTITUTION) * vn * ny;
+                addParticles(ballX, ballY, 8);
+            }
+        }
+        applyBonusZones();
+        drawArena();
+    }
+
+
+    function launchBall(angle, power) {
+        const speed = (power / 100) * 18 + 4;
+        ballVx = Math.cos(angle) * speed;
+        ballVy = Math.sin(angle) * speed;
+        ballX = CENTER_X;
+        ballY = CENTER_Y;
+        generateBonusZones();
+    }
+
+
+    function getWinnerSector() {
+        const angle = Math.atan2(ballY - CENTER_Y, ballX - CENTER_X);
+        let checkAngle = angle + Math.PI / 2;
+        if (checkAngle < 0) checkAngle += Math.PI * 2;
+        if (checkAngle >= Math.PI * 2) checkAngle -= Math.PI * 2;
+        for (let sec of sectors) {
+            let start = sec.startAngle, end = sec.endAngle;
+            if (start < 0) start += Math.PI * 2;
+            if (end < 0) end += Math.PI * 2;
+            if (start <= end && checkAngle >= start && checkAngle <= end) return sec;
+            if (start > end && (checkAngle >= start || checkAngle <= end)) return sec;
+        }
+        return sectors[0] || null;
+    }
+
+
+    function addXP(amount) {
+        player.xp += amount;
+        const needed = player.level * 100;
+        while (player.xp >= needed) {
+            player.xp -= needed;
+            player.level++;
+            showMessage(`🎉 Уровень повышен до ${player.level}!`);
+        }
+        updateXPBar();
+    }
+
+
+    function updateXPBar() {
+        const needed = player.level * 100;
+        document.getElementById('xpFill').style.width = (player.xp / needed * 100) + '%';
+        document.getElementById('xpText').textContent = `${Math.floor(player.xp)}/${needed} XP`;
+        document.getElementById('levelDisplay').textContent = player.level;
+    }
+
+
+    async function finishRound() {
+        cancelAnimationFrame(animationId);
+        const winnerSec = getWinnerSector();
+        let message = '';
+        if (winnerSec) {
+            if (winnerSec.special) {
+                const type = winnerSec.special;
+                if (type === '2x') {
+                    const win = totalPot * 0.95 * 2;
+                    player.balance += win;
+                    message = `✨ Сектор 2x! +${win.toFixed(1)} TON`;
+                    player.winStreak++;
+                } else if (type === '3x') {
+                    const win = totalPot * 0.95 * 3;
+                    player.balance += win;
+                    message = `🌟 Сектор 3x! +${win.toFixed(1)} TON`;
+                    player.winStreak++;
+                } else if (type === 'jackpot') {
+                    player.balance += 500;
+                    message = '🎰 ДЖЕКПОТ! +500 TON';
+                    player.winStreak++;
+                } else if (type === 'allbank') {
+                    const win = totalPot * 1.5;
+                    player.balance += win;
+                    message = `🏦 Общий банк! +${win.toFixed(1)} TON`;
+                    player.winStreak++;
+                }
+                addParticles(ballX, ballY, 30);
+            } else if (winnerSec.participant.type === 'player') {
+                const comboMult = 1 + player.winStreak * 0.15;
+                const win = totalPot * 0.95 * comboMult;
+                player.balance += win;
+                player.winStreak++;
+                message = `🏆 Ты победил! +${win.toFixed(1)} TON${player.winStreak > 1 ? ` (Комбо x${player.winStreak})` : ''}`;
+                addParticles(ballX, ballY, 25);
+            } else {
+                const win = totalPot * 0.95;
+                winnerSec.participant.obj.balance += win;
+                message = `🤖 ${winnerSec.participant.name} выиграл ${win.toFixed(1)} TON`;
+                player.winStreak = 0;
+            }
+            addXP(10 + Math.floor(totalPot / 10));
+        } else {
+            message = '🤷 Ничья!';
+            player.winStreak = 0;
+        }
+
+
+        player.currentBet = 0;
+        BOTS.forEach(b => b.currentBet = 0);
+        totalPot = 0;
+        participants = [];
+        bonusZones = [];
+
+
+        botsPlaceBets();
+        collectParticipants();
+        totalPot = participants.reduce((s, p) => s + p.bet, 0);
+        buildSectors();
+
+
+        ballX = CENTER_X;
+        ballY = CENTER_Y;
+        ballVx = 0;
+        ballVy = 0;
+        userAngle = null;
+        drawArena();
+        updateUI();
+        renderPlayers();
+        showMessage(message);
+
+
+        document.getElementById('spinBtn').disabled = false;
+        document.getElementById('spinBtn').textContent = '⚡ ЗАПУСТИТЬ ШАР (5с)';
+        document.getElementById('timerFill').style.width = '100%';
+        isSpinning = false;
+    }
+
+
+    function spinSequence() {
+        if (isSpinning) { showMessage('⏳ Шар уже катится!'); return; }
+        if (participants.length === 0 || totalPot === 0) { showMessage('❌ Нет ставок!'); return; }
+        buildSectors();
+        isSpinning = true;
+        document.getElementById('spinBtn').disabled = true;
+        document.getElementById('spinBtn').textContent = '🌀 ШАР КАТИТСЯ...';
+        spinStartTime = Date.now();
+        const angle = userAngle !== null ? userAngle : Math.random() * Math.PI * 2;
+        launchBall(angle, userPower);
+
+
+        function step() {
+            if (!isSpinning) return;
+            const elapsed = Date.now() - spinStartTime;
+            const progress = 1 - Math.min(elapsed / SPIN_DURATION, 1);
+            document.getElementById('timerFill').style.width = (progress * 100) + '%';
+            updatePhysics();
+            if (elapsed >= SPIN_DURATION) { finishRound(); return; }
+            animationId = requestAnimationFrame(step);
+        }
+        animationId = requestAnimationFrame(step);
+    }
+
+
+    function addPlayerBet(amount) {
+        if (isSpinning) { showMessage('⏳ Подожди окончания раунда!'); return; }
+        if (amount <= 0 || isNaN(amount)) { showMessage('Введи сумму > 0'); return; }
+        if (amount > player.balance) { showMessage(`Не хватает! Баланс: ${Math.floor(player.balance)}`); return; }
+        if (player.currentBet > 0) { showMessage('Ты уже поставил!'); return; }
+        player.balance -= amount;
+        player.currentBet = amount;
+        totalPot += amount;
+        collectParticipants();
+        buildSectors();
+        updateUI();
+        renderPlayers();
+        drawArena();
+        showMessage(`✅ Поставлено ${amount} TON!`);
+    }
+
+
+    function updateUI() {
+        document.getElementById('balanceDisplay').textContent = Math.floor(player.balance);
+        document.getElementById('potDisplay').textContent = Math.floor(totalPot);
+    }
+
+
+    function renderPlayers() {
+        const container = document.getElementById('playersList');
+        let html = `<span class="player-badge you">🔥 ТЫ: ${Math.floor(player.balance)} TON</span>`;
+        for (let bot of BOTS) {
+            html += `<span class="player-badge">${bot.avatar} ${bot.name}: ${Math.floor(bot.balance)} TON</span>`;
+        }
+        container.innerHTML = html;
+    }
+
+
+    function showMessage(msg) {
+        let comboHtml = '';
+        if (player.winStreak > 1) {
+            comboHtml = ` <span class="combo-badge">x${player.winStreak} комбо</span>`;
+        }
+        document.getElementById('messageArea').innerHTML = '🔔 ' + msg + comboHtml;
+    }
+
+
+    // Обработчики канваса
+    canvas.addEventListener('mousedown', (e) => {
+        if (isSpinning) return;
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = 500 / rect.width;
+        const scaleY = 500 / rect.height;
+        const mx = (e.clientX - rect.left) * scaleX;
+        const my = (e.clientY - rect.top) * scaleY;
+        userAngle = Math.atan2(my - CENTER_Y, mx - CENTER_X);
+        document.getElementById('directionText').textContent = '🎯 Направление задано';
+        drawArena();
+    });
+
+
+    canvas.addEventListener('mousemove', (e) => {
+        if (isSpinning || userAngle === null) return;
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = 500 / rect.width;
+        const scaleY = 500 / rect.height;
+        const mx = (e.clientX - rect.left) * scaleX;
+        const my = (e.clientY - rect.top) * scaleY;
+        userAngle = Math.atan2(my - CENTER_Y, mx - CENTER_X);
+        drawArena();
+    });
+
+
+    canvas.addEventListener('mouseup', () => {
+        if (!isSpinning && userAngle !== null) {
+            document.getElementById('directionText').textContent = '🎯 Готово! Жми запуск';
+        }
+    });
+
+
+    canvas.addEventListener('click', () => {
+        if (!isSpinning && userAngle !== null) spinSequence();
+    });
+
+
+    document.getElementById('powerSlider').addEventListener('input', function() {
+        userPower = parseInt(this.value);
+    });
+
+
+    document.querySelectorAll('.bet-btn[data-bet]').forEach(btn => {
+        btn.addEventListener('click', () => addPlayerBet(parseInt(btn.getAttribute('data-bet'))));
+    });
+
+
+    document.getElementById('addBetBtn').addEventListener('click', () => {
+        const val = parseInt(document.getElementById('customBet').value);
+        addPlayerBet(isNaN(val) ? 50 : val);
+    });
+
+
+    document.getElementById('spinBtn').addEventListener('click', spinSequence);
+
+
+    function init() {
+        botsPlaceBets();
+        collectParticipants();
+        totalPot = participants.reduce((s, p) => s + p.bet, 0);
+        buildSectors();
+        updateUI();
+        renderPlayers();
+        updateXPBar();
+        drawArena();
+        document.getElementById('directionText').textContent = '🎯 Тяни шар';
+    }
+
+
+    init();
+</script>
+</body>
+</html>
